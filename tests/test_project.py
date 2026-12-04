@@ -100,3 +100,21 @@ def test_invalid_inputs():
             price_range_accrual([None, None, 1, START, END], **kwargs)
     with pytest.raises(ValueError):
         simulate(Model(), END, 3, steps_per_day=3, coupling_steps=8)
+
+
+def test_discounted_foreign_account_is_martingale():
+    model = Model()
+    paths = simulate(model, END, 20_000, seed=20211210)
+    foreign_account = np.exp(paths.usd[:, :-1].sum(axis=1)/365)
+    value = paths.discount[:, -1] * paths.fx[:, -1] * foreign_account
+    error = value.std(ddof=1)/np.sqrt(len(value))
+    assert abs(value.mean()-model.spot) < 4*error
+
+
+def test_coupled_steps_use_same_brownian_path():
+    model = Model(rub=CIR(.05, 1, .05, 0), usd=CIR(.02, 1, .02, 0))
+    end = START + timedelta(days=10)
+    daily = simulate(model, end, 100, steps_per_day=1, coupling_steps=8)
+    fine = simulate(model, end, 100, steps_per_day=8, coupling_steps=8)
+    np.testing.assert_allclose(daily.fx, fine.fx, rtol=1e-12)
+    np.testing.assert_allclose(daily.discount, fine.discount, rtol=1e-12)
