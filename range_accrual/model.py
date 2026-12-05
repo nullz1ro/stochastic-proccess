@@ -42,10 +42,8 @@ class Model:
         if (corr.shape != (3, 3) or not np.all(np.isfinite(corr))
                 or not np.allclose(corr, corr.T) or not np.allclose(np.diag(corr), 1)):
             raise ValueError("Нужна симметричная корреляционная матрица 3 x 3 с единицами на диагонали")
-        try:
-            np.linalg.cholesky(corr)
-        except np.linalg.LinAlgError as error:
-            raise ValueError("Корреляционная матрица должна быть положительно определенной") from error
+        if np.linalg.eigvalsh(corr).min() <= 0:
+            raise ValueError("Корреляционная матрица должна быть положительно определенной")
 
 
 @dataclass
