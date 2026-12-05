@@ -10,7 +10,9 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 
-from range_accrual.model import Model, simulate, cir_bond
+from range_accrual.model import CIR, Model, simulate, cir_bond
+from range_accrual.calibration import load_cbr_rates, estimate_fx_volatility
+from range_accrual.analytics import constant_rate_price
 from range_accrual.pricing import Product, price_range_accrual, summarize
 
 
@@ -75,6 +77,28 @@ def main():
     save_table('sensitivity.csv', rows)
     bond = cir_bond(model.rub, 1)*product.notional
     print('Без границ: MC', rows[-2]['price'], 'CIR', bond, flush=True)
+
+    dates, rates = load_cbr_rates('data/usd_rub_20201210_20211210.xml', model.valuation_date)
+    historical_vol = estimate_fx_volatility(dates, rates)
+    historical_model = replace(model, fx_vol=historical_vol)
+    historical_price, historical_samples = price_range_accrual(
+        product, historical_model, return_samples=True)
+    delta = summarize(historical_samples-samples)
+    save_table('historical_volatility.csv', [dict(
+        observations=len(dates), first_date=dates[0], last_date=dates[-1],
+        volatility=historical_vol, **asdict(historical_price),
+        difference=delta.price, difference_se=delta.standard_error)])
+    print('Историческая волатильность:', historical_vol, historical_price, flush=True)
+
+    constant_model = replace(model, rub=CIR(.05, 1, .05, 0), usd=CIR(.02, 1, .02, 0))
+    rows = []
+    for lower, upper in [(70, 80), (70, None), (None, 80), (None, None), (72, 76)]:
+        case = replace(product, lower=lower, upper=upper)
+        mc = price_range_accrual(case, constant_model, n_paths=20_000)
+        exact = constant_rate_price(case, model.spot, .05, .02, model.fx_vol)
+        rows.append(dict(lower=lower, upper=upper, analytic=exact, **asdict(mc),
+                         error=mc.price-exact))
+    save_table('analytic_check.csv', rows)
 
     paths = simulate(model, product.end, n_paths=2000, seed=123)
     fig, axes = plt.subplots(3, 1, figsize=(10, 9), sharex=True)

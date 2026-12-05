@@ -6,6 +6,7 @@ import pytest
 from scipy.special import ndtr
 
 from range_accrual.model import CIR, Model, simulate, cir_bond
+from range_accrual.analytics import constant_rate_price
 from range_accrual.pricing import Product, price_range_accrual, discounted_payoffs
 
 START = date(2021, 12, 10)
@@ -45,6 +46,7 @@ def test_constant_rates_range_has_analytic_expectation():
     mean = np.log(model.spot) + (.03 - model.fx_vol**2/2)*t
     sd = model.fx_vol*np.sqrt(t)
     exact = np.exp(-.05)*np.mean(ndtr((np.log(80)-mean)/sd)-ndtr((np.log(70)-mean)/sd))
+    assert constant_rate_price(Product(80, 70, 1, START, END), model.spot, .05, .02, model.fx_vol) == pytest.approx(exact)
     result = price_range_accrual([80, 70, 1, START, END], model, n_paths=20_000)
     assert abs(result.price-exact) < 4*result.standard_error
 
@@ -118,3 +120,38 @@ def test_coupled_steps_use_same_brownian_path():
     fine = simulate(model, end, 100, steps_per_day=8, coupling_steps=8)
     np.testing.assert_allclose(daily.fx, fine.fx, rtol=1e-12)
     np.testing.assert_allclose(daily.discount, fine.discount, rtol=1e-12)
+
+
+def test_analytic_price_bounds_and_zero_volatility():
+    from range_accrual.analytics import constant_rate_price
+    product = Product(None, None, 100, START, END)
+    assert constant_rate_price(product, 1, .05, .02, .12) == pytest.approx(100*np.exp(-.05))
+    assert constant_rate_price(replace(product, lower=1, upper=1), 1, 0, 0, 0) == 100
+    assert constant_rate_price(replace(product, upper=0), 1, 0, 0, .12) == 0
+    assert constant_rate_price(replace(product, lower=0), 1, 0, 0, .12) == 100
+    two_sided = constant_rate_price(replace(product, lower=.9, upper=1.1), 1, 0, 0, .12)
+    low = constant_rate_price(replace(product, lower=.9), 1, 0, 0, .12)
+    high = constant_rate_price(replace(product, upper=1.1), 1, 0, 0, .12)
+    assert two_sided == pytest.approx(low+high-100)
+
+
+def test_volatility_uses_unequal_intervals():
+    from range_accrual.calibration import estimate_fx_volatility
+    dates = [START, START+timedelta(days=1), START+timedelta(days=4)]
+    # Приращения 0.1 и -0.1 дают нулевой оцененный дрейф.
+    rates = np.exp([0, .1, 0])
+    expected = np.sqrt(.1**2*365 + .1**2*365/3)
+    assert estimate_fx_volatility(dates, rates) == pytest.approx(expected)
+    dt = np.array([0, 1, 4])/365
+    assert estimate_fx_volatility(dates, np.exp(.05*dt)) < 1e-12
+    with pytest.raises(ValueError):
+        estimate_fx_volatility(dates[::-1], rates)
+
+
+def test_historical_data_cutoff():
+    from range_accrual.calibration import load_cbr_rates
+    cutoff = date(2021, 11, 1)
+    dates, rates = load_cbr_rates('data/usd_rub_20201210_20211210.xml', cutoff)
+    assert max(dates) <= cutoff and len(dates) > 200
+    dates, rates = load_cbr_rates('data/usd_rub_20201210_20211210.xml', START)
+    assert dates[-1] == START and rates[-1] == 73.5998
