@@ -19,7 +19,7 @@ OUTPUT = Path('results')
 
 def save_table(name, rows):
     with (OUTPUT / name).open('w', newline='', encoding='utf-8') as file:
-        writer = csv.DictWriter(file, fieldnames=rows[0].keys())
+        writer = csv.DictWriter(file, fieldnames=rows[0].keys(), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
