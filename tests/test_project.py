@@ -28,7 +28,7 @@ def test_boundaries_and_daily_convention():
     paths = simulate(model, START + timedelta(days=2), 3)
     product = Product(1, 1, 100, START, paths.dates[-1])
     np.testing.assert_array_equal(discounted_payoffs(product, paths), 100)
-    paths.fx[:, 0] = 99  # Начальная дата не участвует в начислении.
+    paths.fx[:, 0] = 99  # Начальная дата не участвует в начислении
     paths.fx[:, 1] = 2
     np.testing.assert_array_equal(discounted_payoffs(product, paths), 50)
     assert price_range_accrual(replace(product, upper=0, lower=None), model, n_paths=3).price == 0
@@ -138,7 +138,7 @@ def test_analytic_price_bounds_and_zero_volatility():
 def test_volatility_uses_unequal_intervals():
     from range_accrual.calibration import estimate_fx_volatility
     dates = [START, START+timedelta(days=1), START+timedelta(days=4)]
-    # Приращения 0.1 и -0.1 дают нулевой оцененный дрейф.
+    # Приращения 0.1 и -0.1 дают нулевой оцененный дрейф
     rates = np.exp([0, .1, 0])
     expected = np.sqrt(.1**2*365 + .1**2*365/3)
     assert estimate_fx_volatility(dates, rates) == pytest.approx(expected)

@@ -37,7 +37,7 @@ class Vasicek:
 
     @classmethod
     def from_cir(cls, rate):
-        # Согласуем начальную дисперсию приращений, сохранив дрейф.
+        # Согласуем начальную дисперсию приращений, сохранив дрейф
         return cls(rate.initial, rate.kappa, rate.theta, rate.sigma*np.sqrt(rate.initial))
 
 
@@ -100,7 +100,7 @@ def simulate(model, end_date, n_paths=5000, steps_per_day=1, seed=42, coupling_s
     rub, usd, fx, discount = [np.empty(shape) for _ in range(4)]
     rub[:, 0], usd[:, 0], fx[:, 0], discount[:, 0] = model.rub.initial, model.usd.initial, model.spot, 1.
     # Внутреннее состояние CIR может быть отрицательным. Оно не обрезается:
-    # full truncation заменяет на ноль только аргументы дрейфа и диффузии.
+    # full truncation заменяет на ноль только аргументы дрейфа и диффузии
     x = np.full(n_paths, model.rub.initial, dtype=float)
     y = np.full(n_paths, model.usd.initial, dtype=float)
     log_s = np.full(n_paths, np.log(model.spot))

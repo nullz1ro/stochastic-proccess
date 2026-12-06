@@ -35,7 +35,7 @@ def main():
     (OUTPUT / 'price.json').write_text(json.dumps(asdict(result), indent=2)+'\n')
     save_table('sample_size.csv', [asdict(summarize(samples[:n])) for n in (1000, 5000, 20_000, 50_000, 100_000)])
 
-    # Общие приращения броуновского движения позволяют оценить именно разность цен.
+    # Общие приращения броуновского движения позволяют оценить именно разность цен
     refinements = {}
     for steps in (1, 2, 4, 8):
         estimate, values = price_range_accrual(product, model, n_paths=20_000,
