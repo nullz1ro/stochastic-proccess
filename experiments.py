@@ -103,11 +103,11 @@ def main():
     paths = simulate(model, product.end, n_paths=2000, seed=123)
     fig, axes = plt.subplots(3, 1, figsize=(10, 9), sharex=True)
     for ax, values, label in zip(axes, (paths.rub*100, paths.usd*100, paths.fx),
-                                ('Ставка RUB, %', 'Ставка USD, %', 'USD/RUB')):
+                                ('ставка RUB, %', 'ставка USD, %', 'USD/RUB')):
         ax.plot(paths.dates, values[:15].T, alpha=.35, linewidth=.7)
-        ax.plot(paths.dates, values.mean(axis=0), color='black', label='Среднее')
+        ax.plot(paths.dates, values.mean(axis=0), color='black', label='среднее')
         q = np.quantile(values, [.05, .95], axis=0)
-        ax.fill_between(paths.dates, *q, alpha=.15, color='gray', label='Квантили 5% и 95%')
+        ax.fill_between(paths.dates, *q, alpha=.15, color='gray', label='квантили 5% и 95%')
         ax.set_ylabel(label)
         ax.grid(alpha=.2)
     axes[-1].axhline(70, linestyle='--', color='red')
@@ -123,15 +123,15 @@ def main():
     axes[0].errorbar(sizes, [x.price for x in estimates],
                      yerr=[1.96*x.standard_error for x in estimates], fmt='o-')
     axes[0].set_xscale('log')
-    axes[0].set_xlabel('Число траекторий')
-    axes[0].set_ylabel('Цена и 95% интервал, руб.')
+    axes[0].set_xlabel('число траекторий')
+    axes[0].set_ylabel('цена и 95% интервал, руб.')
     steps = list(refinements)
     differences = [summarize(refinements[s]-refinements[8]) for s in steps]
     axes[1].errorbar(steps, [x.price for x in differences],
                      yerr=[1.96*x.standard_error for x in differences], fmt='o-')
     axes[1].axhline(0, color='gray', linewidth=.8)
-    axes[1].set_xlabel('Шагов в день')
-    axes[1].set_ylabel('Разность с шагом 1/8 дня, руб.')
+    axes[1].set_xlabel('шагов в день')
+    axes[1].set_ylabel('разность с шагом 1/8 дня, руб.')
     for ax in axes:
         ax.grid(alpha=.2)
     fig.tight_layout()
@@ -140,8 +140,8 @@ def main():
 
     fig, ax = plt.subplots(figsize=(8, 4))
     ax.hist(samples/product.notional, bins=40, density=True)
-    ax.set_xlabel('Дисконтированная выплата / номинал')
-    ax.set_ylabel('Плотность')
+    ax.set_xlabel('дисконтированная выплата / номинал')
+    ax.set_ylabel('плотность')
     fig.tight_layout()
     fig.savefig(OUTPUT / 'payoffs.png', dpi=160)
     plt.close(fig)
