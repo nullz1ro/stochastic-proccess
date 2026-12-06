@@ -31,7 +31,7 @@ def main():
     model = Model()
     product = Product(80, 70, 1_000_000, model.valuation_date, date(2022, 12, 10))
     result, samples = price_range_accrual(product, model, return_samples=True)
-    print('Основной расчет:', result, flush=True)
+    print('основной расчет:', result, flush=True)
     (OUTPUT / 'price.json').write_text(json.dumps(asdict(result), indent=2)+'\n')
     save_table('sample_size.csv', [asdict(summarize(samples[:n])) for n in (1000, 5000, 20_000, 50_000, 100_000)])
 
@@ -41,7 +41,7 @@ def main():
         estimate, values = price_range_accrual(product, model, n_paths=20_000,
             steps_per_day=steps, coupling_steps=8, return_samples=True)
         refinements[steps] = values
-        print('Шагов в день:', steps, estimate.price, flush=True)
+        print('шагов в день:', steps, estimate.price, flush=True)
     rows = []
     for steps, values in refinements.items():
         delta = summarize(values-refinements[8])
@@ -76,7 +76,7 @@ def main():
                          difference=delta.price, difference_se=delta.standard_error))
     save_table('sensitivity.csv', rows)
     bond = cir_bond(model.rub, 1)*product.notional
-    print('Без границ: MC', rows[-2]['price'], 'CIR', bond, flush=True)
+    print('без границ: MC', rows[-2]['price'], 'CIR', bond, flush=True)
 
     dates, rates = load_cbr_rates('data/usd_rub_20201210_20211210.xml', model.valuation_date)
     historical_vol = estimate_fx_volatility(dates, rates)
@@ -88,7 +88,7 @@ def main():
         observations=len(dates), first_date=dates[0], last_date=dates[-1],
         volatility=historical_vol, **asdict(historical_price),
         difference=delta.price, difference_se=delta.standard_error)])
-    print('Историческая волатильность:', historical_vol, historical_price, flush=True)
+    print('историческая волатильность:', historical_vol, historical_price, flush=True)
 
     constant_model = replace(model, rub=CIR(.05, 1, .05, 0), usd=CIR(.02, 1, .02, 0))
     rows = []
